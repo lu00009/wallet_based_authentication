@@ -20,6 +20,24 @@ export function hasMetaMask(): boolean {
   return typeof window !== 'undefined' && Boolean(window.ethereum);
 }
 
+async function requestWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 function collectHeaders(headers: Headers): Record<string, string> {
   const out: Record<string, string> = {};
   headers.forEach((value, key) => {
@@ -43,19 +61,27 @@ export async function connectWallet(mode: AuthMode): Promise<{
     };
   }
 
-  const accounts = (await window.ethereum.request({
-    method: 'eth_requestAccounts',
-    params: [],
-  })) as string[];
+  const accounts = (await requestWithTimeout(
+    window.ethereum.request({
+      method: 'eth_requestAccounts',
+      params: [],
+    }),
+    15_000,
+    'MetaMask did not respond within 15s (extension may be locked or its background stream disconnected). Unlock MetaMask and try again, or switch to Simulation Mode.'
+  )) as string[];
 
   if (!accounts || accounts.length === 0) {
     throw new Error('MetaMask returned no accounts.');
   }
 
-  const chainIdHex = (await window.ethereum.request({
-    method: 'eth_chainId',
-    params: [],
-  })) as string;
+  const chainIdHex = (await requestWithTimeout(
+    window.ethereum.request({
+      method: 'eth_chainId',
+      params: [],
+    }),
+    10_000,
+    'Timed out reading MetaMask network chainId.'
+  )) as string;
 
   return {
     address: ethers.getAddress(accounts[0]),
@@ -74,10 +100,14 @@ export async function signWithWallet(params: {
     return createSimulatedSignature(params.message, params.address);
   }
 
-  const signature = (await window.ethereum.request({
-    method: 'personal_sign',
-    params: [params.message, params.address],
-  })) as string;
+  const signature = (await requestWithTimeout(
+    window.ethereum.request({
+      method: 'personal_sign',
+      params: [params.message, params.address],
+    }),
+    60_000,
+    'MetaMask personal_sign timed out after 60s. Open the MetaMask extension or switch to Simulation Mode.'
+  )) as string;
 
   return signature;
 }

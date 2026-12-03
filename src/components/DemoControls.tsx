@@ -94,8 +94,7 @@ export function DemoControls({
           <button
             type="button"
             onClick={onReset}
-            disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-950 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-950"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Demo

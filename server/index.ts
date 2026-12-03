@@ -27,6 +27,7 @@ const NONCE_TTL_SECONDS = Number(process.env.NONCE_TTL_SECONDS) || 300;
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
   app.use(
@@ -38,7 +39,7 @@ export function createApp() {
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
-        secure: false, // localhost HTTP demo
+        secure: 'auto', // Uses Secure automatically behind HTTPS (e.g. Render), plain HTTP on localhost
         maxAge: 60 * 60 * 1000,
       },
     })

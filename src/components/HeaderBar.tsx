@@ -98,7 +98,6 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={() => onModeChange('simulated')}
-                disabled={isBusy}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                   mode === 'simulated'
                     ? 'bg-orange-500 text-white'
@@ -144,6 +143,23 @@ export function HeaderBar({
               Wallet interactions and signatures use realistic example data and are explicitly labeled as{' '}
               <span className="font-mono font-semibold">simulated</span> (real ECDSA cryptographic verification requires MetaMask).
             </span>
+          </div>
+        )}
+
+        {/* Waiting on MetaMask Escape-Hatch Banner */}
+        {isBusy && mode === 'metamask' && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-300 bg-orange-50 px-3.5 py-2.5 text-xs text-orange-950">
+            <span>
+              <strong className="font-semibold">Waiting for MetaMask extension…</strong>{' '}
+              Check your MetaMask popup to approve. If MetaMask is locked or its extension stream stalled, unlock MetaMask or switch to Simulation Mode.
+            </span>
+            <button
+              type="button"
+              onClick={() => onModeChange('simulated')}
+              className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-orange-600"
+            >
+              Switch to Simulation Mode
+            </button>
           </div>
         )}
 

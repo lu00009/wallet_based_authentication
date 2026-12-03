@@ -67,6 +67,8 @@ export function App() {
   const [inspectorEntries, setInspectorEntries] = useState<InspectorEntry[]>([]);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
+  const flowEpochRef = useRef<number>(0);
+
   // Store latest pending verify payload between Step 5 and Step 6/7
   const pendingVerifyResponseRef = useRef<{
     httpStatus: number;
@@ -82,6 +84,7 @@ export function App() {
   }, []);
 
   const resetDemo = useCallback(async () => {
+    flowEpochRef.current += 1;
     setAutoPlay(false);
     setIsBusy(false);
     setStatus('Disconnected');
@@ -109,11 +112,13 @@ export function App() {
 
   // Step 1: Connect Wallet
   const runStep1 = useCallback(async () => {
+    const epoch = flowEpochRef.current;
     setIsBusy(true);
     setFailedStep(null);
     setCurrentStep(1);
     try {
       const result = await connectWallet(mode);
+      if (flowEpochRef.current !== epoch) return;
       setAddress(result.address);
       setChainId(result.chainId);
       setStatus('Connected');
@@ -155,6 +160,7 @@ export function App() {
         },
       });
     } catch (err) {
+      if (flowEpochRef.current !== epoch) return;
       const msg = err instanceof Error ? err.message : 'Wallet connection rejected.';
       setStatus('Failed');
       setFailedStep(1);
@@ -184,7 +190,7 @@ export function App() {
         },
       });
     } finally {
-      setIsBusy(false);
+      if (flowEpochRef.current === epoch) setIsBusy(false);
     }
   }, [mode, recordInspectorEntry]);
 
@@ -297,6 +303,7 @@ export function App() {
   const completeStep4Signing = useCallback(
     async (approved: boolean) => {
       if (!address || !siweMessage) return;
+      const epoch = flowEpochRef.current;
       setAwaitingSimulatedApproval(false);
       setIsBusy(true);
       const stepMeta = AUTH_STEPS[3];
@@ -311,6 +318,7 @@ export function App() {
           message: siweMessage,
           address,
         });
+        if (flowEpochRef.current !== epoch) return;
 
         setSignature(sig);
         setStatus('Connected');
@@ -352,6 +360,7 @@ export function App() {
           },
         });
       } catch (err) {
+        if (flowEpochRef.current !== epoch) return;
         const msg = err instanceof Error ? err.message : 'User rejected signature request.';
         setStatus('Failed');
         setFailedStep(4);
@@ -385,7 +394,7 @@ export function App() {
           },
         });
       } finally {
-        setIsBusy(false);
+        if (flowEpochRef.current === epoch) setIsBusy(false);
       }
     },
     [address, mode, recordInspectorEntry, siweMessage]
